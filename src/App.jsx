@@ -8,7 +8,17 @@ export default function App() {
   const [noCount, setNoCount] = useState(0);
   const [particles, setParticles] = useState([]);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const containerRef = useRef(null);
+
+  const messages = [
+    "Hmm... trying to escape? 😏",
+    "The Yes button feels lonely... give it some love! 💕",
+    "Okay, you're persistent! But Yes is waiting for you! 🥺",
+    "You really don't want to click Yes? 😢",
+    "Please reconsider... I worked so hard! 💔",
+    "Okay, fine! You win! But Yes would make me so happy! 🥹"
+  ];
 
   const moveNoButton = () => {
     const padding = 20;
@@ -22,7 +32,14 @@ export default function App() {
     const randomY = Math.floor(Math.random() * maxY) + padding;
 
     setNoPos({ top: randomY, left: randomX });
-    setNoCount(prev => prev + 1);
+    setNoCount(prev => {
+      const newCount = prev + 1;
+      // Update message index based on count
+      if (newCount > 2 && newCount <= 8) {
+        setCurrentMessageIndex(Math.min(Math.floor((newCount - 3) / 1.5), messages.length - 1));
+      }
+      return newCount;
+    });
   };
 
   const createParticles = (count) => {
@@ -52,6 +69,7 @@ export default function App() {
 
   const getNoText = () => {
     const texts = [
+      "No",
       "Are you sure?",
       "Really sure?",
       "Think again!",
@@ -64,7 +82,7 @@ export default function App() {
       "I'm going to cry...",
       "You're breaking my heart!"
     ];
-    return texts[Math.min(noCount, texts.length - 1)] || "No";
+    return texts[Math.min(noCount, texts.length - 1)];
   };
 
   useEffect(() => {
@@ -155,7 +173,7 @@ export default function App() {
           transition={{ duration: 0.3 }}
         >
           <h1 className="text-4xl md:text-5xl font-bold mb-8 text-gray-800 drop-shadow-lg">
-            {yesClicked ? "Woohoo! You made my day! 🎉" : "Do you like this project? 😄"}
+            {yesClicked ? "Woohoo! You made my day! 🎉" : "Will you be my travel buddy and best friend?? 😄"}
           </h1>
           
           {yesClicked && (
@@ -193,10 +211,10 @@ export default function App() {
           style={{ top: noPos.top, left: noPos.left }}
           animate={{
             scale: [1, 1.05, 1],
-            rotate: [0, -5, 5, -5, 0],
+            rotate: noCount > 2 ? [0, -10, 10, -10, 10, 0] : [0, -5, 5, -5, 0],
           }}
           transition={{
-            duration: 0.5,
+            duration: noCount > 2 ? 0.8 : 0.5,
             repeat: noCount > 3 ? Infinity : 0,
             repeatDelay: 0.2
           }}
@@ -204,7 +222,8 @@ export default function App() {
         >
           <span className="flex items-center gap-2">
             {getNoText()} 
-            {noCount > 5 && " 😭"}
+            {noCount > 8 && " 😭"}
+            {noCount > 10 && " 💔"}
           </span>
           
           {/* Fun counter bubble */}
@@ -212,6 +231,7 @@ export default function App() {
             <motion.span
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
+              key={noCount}
               className="absolute -top-2 -right-2 bg-yellow-500 text-black text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center"
             >
               {noCount}
@@ -219,20 +239,54 @@ export default function App() {
           )}
         </motion.button>
 
-        {/* Fun messages */}
-        <AnimatePresence>
+        {/* Fun messages - Now in sequence */}
+        <AnimatePresence mode="wait">
           {noCount > 2 && !yesClicked && (
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-8 p-4 bg-white/80 backdrop-blur-sm rounded-2xl max-w-md mx-auto"
+              key={currentMessageIndex}
+              initial={{ opacity: 0, y: 20, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -20, scale: 0.9 }}
+              transition={{ duration: 0.3 }}
+              className="mt-8 p-6 bg-gradient-to-r from-white/90 to-white/70 backdrop-blur-lg rounded-3xl max-w-md mx-auto border border-white/30 shadow-xl"
             >
-              <p className="text-gray-700 font-medium">
-                {noCount > 5 ? "Okay, you're persistent! But Yes is waiting for you! 🥺" :
-                 noCount > 3 ? "The Yes button feels lonely... give it some love! 💕" :
-                 "Hmm... trying to escape? 😏"}
-              </p>
+              <div className="flex items-center justify-center gap-3">
+                <motion.div
+                  animate={{ 
+                    rotate: [0, 360],
+                    scale: [1, 1.2, 1]
+                  }}
+                  transition={{ 
+                    duration: 2, 
+                    repeat: Infinity,
+                    repeatDelay: 1 
+                  }}
+                  className="text-2xl"
+                >
+                  {noCount > 8 ? "💔" : 
+                   noCount > 6 ? "🥺" : 
+                   noCount > 4 ? "😢" : "😏"}
+                </motion.div>
+                <p className="text-gray-800 font-semibold text-lg">
+                  {messages[currentMessageIndex]}
+                </p>
+              </div>
+              
+              {/* Progress indicator */}
+              {noCount > 2 && (
+                <div className="mt-4 flex justify-center gap-1">
+                  {messages.map((_, index) => (
+                    <div 
+                      key={index}
+                      className={`h-1 w-6 rounded-full transition-all duration-300 ${
+                        index <= currentMessageIndex 
+                          ? "bg-purple-500" 
+                          : "bg-gray-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -275,6 +329,18 @@ export default function App() {
       >
         {yesClicked ? "Made with ❤️ and confetti!" : "Choose wisely! 😊"}
       </motion.div>
+
+      {/* Instruction hint */}
+      {noCount === 0 && !yesClicked && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 2 }}
+          className="absolute top-4 text-gray-500 text-sm bg-white/50 px-4 py-2 rounded-full"
+        >
+          Try hovering over the "No" button! 👀
+        </motion.div>
+      )}
     </div>
   );
 }
